@@ -784,8 +784,9 @@
         del.title = "Удалить слот";
         del.onclick = function(e) {
           e.stopPropagation();
-          if (confirm("Удалить слот " + i + "?")) {
+          if (confirm("Удалить слот " + i + " и сбросить достижения?")) {
             localStorage.removeItem("moya_sudba_slot_" + i);
+            localStorage.removeItem("moya_sudba_achievements");
             renderSlots();
           }
         };
