@@ -1,0 +1,1596 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<title>Моя судьба</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: #000;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 100vh;
+    font-family: "Times New Roman", serif;
+    color: #fff;
+    overflow: hidden;
+  }
+
+  .screen {
+    display: none;
+    position: relative;
+    width: 100%;
+    max-width: 1200px;
+    aspect-ratio: 16 / 10;
+    overflow: hidden;
+    background-size: cover;
+    background-position: center;
+    background-repeat: no-repeat;
+  }
+
+  .screen.active { display: block; }
+
+  /* ===== МЕНЮ ===== */
+  #menu-screen {
+    background-image: url("фон.png");
+    background-size: cover;
+    background-position: center;
+    background-repeat: no-repeat;
+    aspect-ratio: auto;
+    width: 100%;
+    max-width: 1200px;
+    height: 100vh;
+    max-height: 750px;
+    min-height: 560px;
+    display: none;
+  }
+
+  #menu-screen.active { display: flex; }
+
+  .menu-box {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    background: rgba(0, 0, 0, 0.45);
+    padding: 30px 20px;
+    overflow-y: auto;
+  }
+
+  .menu-box h1 {
+    font-size: 48px;
+    color: #fff;
+    margin-bottom: 30px;
+    text-shadow: 0 0 12px rgba(0, 255, 255, 0.8);
+    text-align: center;
+    flex-shrink: 0;
+  }
+
+  .menu-buttons {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    width: 320px;
+    max-width: 90%;
+    flex-shrink: 0;
+  }
+
+  .menu-buttons button {
+    font-family: "Times New Roman", serif;
+    font-size: 20px;
+    padding: 14px;
+    background: rgba(0, 0, 0, 0.55);
+    color: #fff;
+    border: 1px solid rgba(255, 255, 255, 0.4);
+    border-radius: 10px;
+    cursor: pointer;
+    transition: 0.2s;
+    backdrop-filter: blur(4px);
+  }
+
+  .menu-buttons button:hover {
+    background: rgba(0, 255, 255, 0.25);
+    border-color: #00ffff;
+  }
+
+  /* ===== СЛОТЫ ===== */
+  #slots-screen { background-image: url("фон.png"); }
+
+  .slots-overlay {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    background: rgba(0, 0, 0, 0.5);
+    padding: 20px;
+  }
+
+  .slots-overlay h2 {
+    font-size: 30px;
+    color: #fff;
+    margin-bottom: 20px;
+    text-align: center;
+  }
+
+  .slots-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 15px;
+    width: 80%;
+  }
+
+  .slot {
+    position: relative;
+    background: rgba(0, 0, 0, 0.5);
+    border: 1px solid rgba(255, 255, 255, 0.4);
+    border-radius: 10px;
+    padding: 20px;
+    text-align: center;
+    cursor: pointer;
+    transition: 0.2s;
+    font-size: 18px;
+    color: #fff;
+    backdrop-filter: blur(4px);
+  }
+
+  .slot:hover { background: rgba(0, 255, 255, 0.25); border-color: #00ffff; }
+
+  .slot .slot-sub { font-size: 13px; color: #ccc; margin-top: 8px; }
+
+  .slot-delete {
+    position: absolute;
+    top: 6px;
+    right: 8px;
+    width: 22px;
+    height: 22px;
+    line-height: 18px;
+    text-align: center;
+    border-radius: 50%;
+    background: rgba(255, 0, 0, 0.55);
+    border: 1px solid rgba(255, 255, 255, 0.5);
+    color: #fff;
+    font-size: 14px;
+    cursor: pointer;
+    z-index: 2;
+  }
+
+  .slot-delete:hover { background: rgba(255, 0, 0, 0.9); }
+
+  .back-btn {
+    margin-top: 20px;
+    padding: 10px 30px;
+    font-family: "Times New Roman", serif;
+    font-size: 16px;
+    background: rgba(0, 0, 0, 0.55);
+    color: #fff;
+    border: 1px solid rgba(255, 255, 255, 0.4);
+    border-radius: 8px;
+    cursor: pointer;
+  }
+
+  .back-btn:hover { background: rgba(0, 255, 255, 0.25); border-color: #00ffff; }
+
+  /* ===== СЦЕНА ===== */
+  #scene-screen { background: #000; }
+
+  .scene-bg, .hover-layer {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+
+  .hover-layer {
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.25s ease;
+  }
+
+  .hover-layer.active { opacity: 1; }
+
+  .hotspot {
+    position: absolute;
+    cursor: pointer;
+    background: transparent;
+    z-index: 5;
+  }
+
+  .character-sprite {
+    position: absolute;
+    bottom: 0;
+    left: 5%;
+    height: 85%;
+    z-index: 8;
+    opacity: 0;
+    transform: translateX(-30px);
+    transition: opacity 0.6s ease, transform 0.6s ease;
+    pointer-events: none;
+  }
+
+  .character-sprite.visible {
+    opacity: 1;
+    transform: translateX(0);
+  }
+
+  .scene-top-menu {
+    position: absolute;
+    top: 15px;
+    left: 15px;
+    display: flex;
+    gap: 8px;
+    z-index: 10;
+  }
+
+  .scene-top-menu button {
+    font-family: "Times New Roman", serif;
+    font-size: 14px;
+    padding: 8px 14px;
+    background: rgba(0, 0, 0, 0.55);
+    color: #fff;
+    border: 1px solid rgba(255, 255, 255, 0.4);
+    border-radius: 8px;
+    cursor: pointer;
+    backdrop-filter: blur(4px);
+  }
+
+  .scene-top-menu button:hover {
+    background: rgba(0, 255, 255, 0.25);
+    border-color: #00ffff;
+  }
+
+  /* ===== ДИАЛОГОВОЕ ОКНО ===== */
+  .dialog-box {
+    position: absolute;
+    bottom: 5%;
+    left: 5%;
+    right: 5%;
+    background: rgba(0, 0, 0, 0.65);
+    border: 1px solid rgba(255, 255, 255, 0.3);
+    border-radius: 12px;
+    padding: 22px 25px;
+    z-index: 15;
+    display: none;
+    backdrop-filter: blur(6px);
+    cursor: pointer;
+    min-height: 110px;
+  }
+
+  .dialog-box.visible { display: block; }
+
+  .dialog-name {
+    position: absolute;
+    top: -14px;
+    left: 20px;
+    background: rgba(0, 0, 0, 0.85);
+    border: 1px solid rgba(255, 255, 255, 0.4);
+    border-radius: 6px;
+    padding: 3px 12px;
+    font-size: 15px;
+    color: #00ffff;
+    font-weight: bold;
+  }
+
+  .dialog-text {
+    font-size: 19px;
+    line-height: 1.45;
+    color: #fff;
+    margin-top: 6px;
+  }
+
+  /* ===== ПЕРЕХОД ===== */
+  .fade-overlay {
+    position: absolute;
+    inset: 0;
+    background: #000;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.4s ease;
+    z-index: 30;
+  }
+
+  .fade-overlay.show { opacity: 1; }
+
+  /* ===== ГЛОБАЛЬНЫЙ ОВЕРЛЕЙ ===== */
+  #global-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.85);
+    z-index: 100;
+    justify-content: center;
+    align-items: center;
+    flex-direction: column;
+    padding: 20px;
+  }
+
+  #global-overlay.visible { display: flex; }
+
+  #global-overlay h2 {
+    font-size: 32px;
+    color: #ffd700;
+    margin-bottom: 20px;
+    text-shadow: 0 0 10px rgba(255, 215, 0, 0.5);
+  }
+
+  .achievement-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 14px;
+    width: 90%;
+    max-width: 700px;
+    margin-bottom: 20px;
+  }
+
+  .achievement {
+    padding: 14px 16px;
+    border-radius: 10px;
+    border: 1px solid rgba(255, 255, 255, 0.25);
+    background: rgba(0, 0, 0, 0.6);
+    font-size: 15px;
+    color: #999;
+    text-align: left;
+  }
+
+  .achievement .ach-title {
+    font-weight: bold;
+    font-size: 16px;
+    margin-bottom: 4px;
+    color: #ccc;
+  }
+
+  .achievement .ach-desc {
+    font-size: 13px;
+    color: #888;
+    line-height: 1.3;
+  }
+
+  .achievement.unlocked {
+    background: linear-gradient(135deg, rgba(255, 215, 0, 0.85), rgba(255, 180, 0, 0.95));
+    color: #000;
+    border-color: #fff;
+    box-shadow: 0 0 12px rgba(255, 215, 0, 0.6);
+  }
+
+  .achievement.unlocked .ach-title { color: #000; }
+  .achievement.unlocked .ach-desc { color: #222; }
+
+  /* ===== ТОСТ ===== */
+  .achievement-toast {
+    position: fixed;
+    top: 20px;
+    right: 20px;
+    background: linear-gradient(135deg, #ffd700, #ffb700);
+    color: #000;
+    padding: 16px 22px;
+    border-radius: 10px;
+    font-family: "Times New Roman", serif;
+    font-size: 17px;
+    font-weight: bold;
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.6);
+    z-index: 200;
+    transform: translateY(-150%);
+    transition: transform 0.5s ease;
+    border: 2px solid #fff;
+  }
+
+  .achievement-toast.show { transform: translateY(0); }
+
+  .settings-panel label {
+    font-size: 16px;
+    margin: 10px 0;
+    color: #fff;
+    display: block;
+  }
+
+  .settings-panel input[type="range"] { width: 300px; }
+</style>
+</head>
+<body>
+
+<div id="menu-screen" class="screen active">
+  <div class="menu-box">
+    <h1>Моя судьба</h1>
+    <div class="menu-buttons">
+      <button onclick="showScreen('slots-screen')">Новая игра</button>
+      <button onclick="showScreen('slots-screen')">Загрузить игру</button>
+      <button onclick="openAchievements()">Достижения</button>
+      <button onclick="openSettings()">Настройки</button>
+    </div>
+  </div>
+</div>
+
+<div id="slots-screen" class="screen">
+  <div class="slots-overlay">
+    <h2>Выберите слот сохранения</h2>
+    <div class="slots-grid" id="slotsGrid"></div>
+    <button class="back-btn" onclick="showScreen('menu-screen')">Назад</button>
+  </div>
+</div>
+
+<div id="scene-screen" class="screen" style="aspect-ratio: 16/10;">
+  <img id="main-bg" class="scene-bg" src="фон6.png" alt="">
+  <img id="layer-lsp" class="hover-layer" src="фон2.png" alt="">
+  <img id="layer-cafe" class="hover-layer" src="фон5.png" alt="">
+  <img id="layer-hospital" class="hover-layer" src="фон3.png" alt="">
+  <img id="layer-park" class="hover-layer" src="фон4.png" alt="">
+
+  <img id="bg-vyveska" class="scene-bg" src="вывеска.png" alt="" style="display:none;">
+  <img id="layer-vyveska" class="hover-layer" src="вывеска2.png" alt="">
+  <img id="bg-lsp11" class="scene-bg" src="лсп11.png" alt="" style="display:none;">
+  <img id="bg-vyveska3" class="scene-bg" src="вывеска3.png" alt="" style="display:none;">
+  <img id="bg-black" class="scene-bg" src="черныйфон.png" alt="" style="display:none;">
+
+  <img id="bg-hospital" class="scene-bg" src="больница.png" alt="" style="display:none;">
+  <img id="bg-viktor4" class="scene-bg" src="виктор4.png" alt="" style="display:none;">
+  <img id="bg-viktor5" class="scene-bg" src="виктор5.png" alt="" style="display:none;">
+
+  <img id="bg-cafe" class="scene-bg" src="кафе.png" alt="" style="display:none;">
+  <img id="cafe-layer-girl" class="hover-layer" src="кафе2.png" alt="">
+  <img id="cafe-layer-cashier" class="hover-layer" src="кафе3.png" alt="">
+  <img id="cafe-layer-man" class="hover-layer" src="кафе4.png" alt="">
+
+  <img id="bg-agnes6" class="scene-bg" src="агнес6.png" alt="" style="display:none;">
+  <img id="bg-agnes5" class="scene-bg" src="агнес5.png" alt="" style="display:none;">
+  <img id="bg-agnes4" class="scene-bg" src="агнес4.png" alt="" style="display:none;">
+
+  <img id="bg-nastya5" class="scene-bg" src="настя5.png" alt="" style="display:none;">
+  <img id="bg-nastya6" class="scene-bg" src="настя6.png" alt="" style="display:none;">
+
+  <img id="bg-park" class="scene-bg" src="парк.png" alt="" style="display:none;">
+  <img id="park-layer-girl" class="hover-layer" src="парк2.png" alt="">
+  <img id="park-layer-towel" class="hover-layer" src="парк3.png" alt="">
+
+  <img id="character-sprite" class="character-sprite" src="" alt="">
+
+  <div class="hotspot" id="hs-lsp" style="left: 2%; top: 10%; width: 21%; height: 80%;"></div>
+  <div class="hotspot" id="hs-cafe" style="left: 52%; top: 40%; width: 18%; height: 25%;"></div>
+  <div class="hotspot" id="hs-hospital" style="left: 35%; top: 25%; width: 17%; height: 22%;"></div>
+  <div class="hotspot" id="hs-park" style="left: 80%; top: 30%; width: 18%; height: 25%;"></div>
+
+  <div class="hotspot" id="hs-vyveska" style="left: 0%; top: 0%; width: 100%; height: 100%; display:none;"></div>
+  <div class="hotspot" id="hs-lsp11" style="left: 0%; top: 0%; width: 100%; height: 100%; display:none;"></div>
+
+  <div class="hotspot" id="hs-cafe-girl" style="left: 12%; top: 30%; width: 22%; height: 55%; display:none;"></div>
+  <div class="hotspot" id="hs-cafe-cashier" style="left: 40%; top: 28%; width: 20%; height: 50%; display:none;"></div>
+  <div class="hotspot" id="hs-cafe-man" style="left: 70%; top: 30%; width: 22%; height: 55%; display:none;"></div>
+
+  <div class="hotspot" id="hs-park-girl" style="left: 15%; top: 35%; width: 25%; height: 50%; display:none;"></div>
+  <div class="hotspot" id="hs-park-towel" style="left: 60%; top: 50%; width: 18%; height: 25%; display:none;"></div>
+
+  <div class="scene-top-menu">
+    <button onclick="showScreen('menu-screen')">В меню</button>
+    <button onclick="saveCurrentSlot()">Сохранить</button>
+    <button onclick="openSettings()">Настройки</button>
+    <button onclick="openAchievements()">Достижения</button>
+  </div>
+
+  <div class="dialog-box" id="dialogBox">
+    <div class="dialog-name" id="dialogName"></div>
+    <div class="dialog-text" id="dialogText"></div>
+  </div>
+
+  <div class="fade-overlay" id="fadeOverlay"></div>
+</div>
+
+<div id="global-overlay"></div>
+<div class="achievement-toast" id="achToast">Открыто новое достижение!</div>
+
+<script>
+  let currentSlot = null;
+  let playerName = "";
+  let currentStage = "world";
+  let dialogIndex = 0;
+  let dialogOpen = false;
+  let storyStep = "world";
+
+  const lsp11Lines = [
+    "Ого.. Как тут много людей и грязи",
+    "Странно, что Олег решил провести концерт в таком месте",
+    "*Внутри было людно и очень шумно*",
+    "*Олег пел как всегда на высоте мои любимые песни*",
+    "Шест шест..",
+    "О да, кайф",
+    "*Концерт кончился, Олег ушёл в гримёрку, надо бы попросить у него автограф*"
+  ];
+
+  const olegDialogue = [
+    { name: "me", text: "Привет, Олег!" },
+    { name: "oleg", text: "О, привет, {name}" },
+    { name: "me", text: "Олег, можно ли взять у тебя автограф?" },
+    { name: "oleg", text: "Конечно, крошка *подписывает*", sprite: "лсп2ф.png" },
+    { name: "oleg", text: "Слушай, а ты давно меня слушаешь, верно?", sprite: "лсп1ф.png" },
+    { name: "oleg", text: "Я заметил, ты был самым активным в зале" },
+    { name: "me", text: "Конечно, Олег! Я слушаю себя уже больше 10 лет" },
+    { name: "oleg", text: "Отлично, не хочешь ли ты поехать со мной в тур?" },
+    { name: "me", text: "Чтоо!?" },
+    { name: "me", text: "Конечно, давай!" },
+    { name: "oleg", text: "Только подпиши вот этот документ" },
+    { name: "me", text: "*Подписывает не глядя*" },
+    { name: "oleg", text: "ХАХАХАХАХА", sprite: "лсп3ф.png" },
+    { name: "oleg", text: "Ну и ты олух, {name}" },
+    { name: "me", text: "Чооооооооооо" },
+    { name: "system", text: "*Удар по голове, после этого вас никто не видел, а Олег продолжал ездить по городам давая концерты*", blackScreen: true },
+    { name: "system", text: "Концовка 1/7 — секрет кумира", ending: 1 }
+  ];
+
+  const hospitalDialogue = [
+    { name: "me", text: "Ох, черт, ну и очередь.." },
+    { name: "viktor", text: "Что у вас случилось?", sprite: "виктор2ф.png", spriteAppear: true },
+    { name: "me", text: "Вы врач?" },
+    { name: "viktor", text: "Ну почти..", sprite: "виктор3ф.png" },
+    { name: "viktor", text: "Меня зовут Виктор, я могу тебя обследовать вне очереди", sprite: "виктор2ф.png" },
+    { name: "me", text: "О, правда?" },
+    { name: "viktor", text: "Конечно, проходи в мой кабинет", transition: "viktor4" },
+    { name: "viktor", text: "Что у тебя болит?", sprite: "виктор2ф.png", spriteAppear: true },
+    { name: "me", text: "Голова уже больше недели" },
+    { name: "viktor", text: "Это ужасно, ложись на кушетку быстрее" },
+    { name: "me", text: "*Мы легли на холодную кушетку, Виктор достаёт шприц*" },
+    { name: "me", text: "Вы уверены, что тут нужен укол?" },
+    { name: "viktor", text: "Не задавайте глупых вопросов, я тут врач", sprite: "викторф.png" },
+    { name: "me", text: "Ну ок" },
+    { name: "system", text: "*Виктор вводит жидкость в вену и мы ощущаем слабость и желание закрыть глаза*", transition: "viktor5" },
+    { name: "system", text: "*После этого вас никто не видел, но зато все видели ваши органы, которые помогли больным*" },
+    { name: "system", text: "Концовка 2/7 — зато голова не болит", ending: 2 }
+  ];
+
+  const agnesDialogue = [
+    { name: "system", text: "*Подходим к кассе*", bg: "agnes6" },
+    { name: "system", text: "*Видим прекрасную девушку*" },
+    { name: "agnes", text: "Чего желаете?" },
+    { name: "me", text: "Можно мне кусок мясного пирога" },
+    { name: "agnes", text: "Конечно, только его не осталось, он в моей подсобке.." },
+    { name: "agnes", text: "Сходишь со мной, выберешь?" },
+    { name: "me", text: "Конечно, пойдёмте." },
+    { name: "system", text: "", bg: "agnes5" },
+    { name: "me", text: "А зачем вам такая огромная мясорубка?" },
+    { name: "agnes", text: "Для свиней, вон твои пироги", sprite: "агнесф.png", spriteAppear: true },
+    { name: "me", text: "А, ладно" },
+    { name: "me", text: "*Берём кусок пирога*" },
+    { name: "me", text: "Спасибо, до свидания!" },
+    { name: "agnes", text: "Не за что, пташка~" },
+    { name: "me", text: "*Мы спотыкаемся об порог и роняем пирог*" },
+    { name: "me", text: "Оуу щиит" },
+    { name: "system", text: "", bg: "agnes4", hideSprite: true },
+    { name: "me", text: "*Тарелка разбивается, мы пускаем взгляд вниз..*" },
+    { name: "me", text: "Оуу щиииииииит, это зуб?" },
+    { name: "system", text: "", bg: "agnes5", showSprite: true },
+    { name: "agnes", text: "Вроде не мой", sprite: "агнес2ф.png" },
+    { name: "me", text: "*Мы услышали свист и обернулись*" },
+    { name: "agnes", text: "Надо было быть аккуратнее..", sprite: "агнес3ф.png" },
+    { name: "me", text: "*Последнее, что мы видим — это как топор Агнес летит прямо нам в лицо*" },
+    { name: "system", text: "Концовка 3/7 — свинья или пташка?", ending: 3 }
+  ];
+
+  const nastyaDialogue = [
+    { name: "me", text: "О, какая милая девушка, подсяду-ка я к ней" },
+    { name: "nastya", text: "О, привет", sprite: "настя2ф.png", spriteAppear: true },
+    { name: "nastya", text: "....." },
+    { name: "nastya", text: "Чего надо?", sprite: "настя3ф.png" },
+    { name: "me", text: "Да так.. познакомиться" },
+    { name: "nastya", text: "Привет, я Анастасиз", sprite: "настя2ф.png" },
+    { name: "me", text: "Да ты уже здоровалась" },
+    { name: "nastya", text: "Ну да" },
+    { name: "nastya", text: "Хочешь познакомиться с моими собаками?" },
+    { name: "me", text: "Ну давай, ладно" },
+    { name: "system", text: "", bg: "nastya5", hideSprite: true },
+    { name: "me", text: "*Мы приходим домой к Анастасиз, видим уютную комнату, где Настя уже обнимается с собаками*" },
+    { name: "nastya", text: "Вот это мои собаки..", sprite: "настя2ф.png", spriteAppear: true },
+    { name: "nastya", text: "этооо...", sprite: "настяф.png" },
+    { name: "me", text: "*Она начала перечислять имена своих собак, но мы уже ничего не слышали, нам попросту стало скучно ее слушать и вяло отвечали*" },
+    { name: "me", text: "Ага, круто, да" },
+    { name: "me", text: "*Потом собаки зарычали и оскалились, из их морд начали идти слюни*" },
+    { name: "me", text: "Ох боже чёрт" },
+    { name: "system", text: "", bg: "nastya6", hideSprite: true },
+    { name: "me", text: "*Собаки накинулись на нас и, цепляясь за руки и ноги, рвя нас*" },
+    { name: "system", text: "Концовка 4/7 — Знакомство", ending: 4 }
+  ];
+
+  const danteDialogue = [
+    { name: "me", text: "Какой же он горячий.. уххх" },
+    { name: "me", text: "Привет, я подсяду?" },
+    { name: "dante", text: "Не-а. Это моё мороженко.", sprite: "данте2ф.png", spriteAppear: true },
+    { name: "dante", text: "Я его три недели ждал, между прочим", sprite: "дантеф.png" },
+    { name: "dante", text: "Пиццу ел, долги копил, а мороженое берёг" },
+    { name: "dante", text: "Так что место занято, и мороженое тоже" },
+    { name: "me", text: "Ну ладно... а если я угощу?" },
+    { name: "dante", text: "О-о-о, с этого и надо было начинать!", sprite: "данте2ф.png" },
+    { name: "dante", text: "Слушай, у меня к тебе встречное предложение..." },
+    { name: "dante", text: "Если оплатишь весь мой долг за электричество — я куплю тебе мороженое, клянусь" },
+    { name: "dante", text: "Ну, почти честно))" },
+    { name: "me", text: "*звук сверчков*" },
+    { name: "dante", text: ".....", sprite: "дантеф.png" },
+    { name: "dante", text: "Ладно, ладно, не смотри так!", sprite: "данте2ф.png" },
+    { name: "dante", text: "Держи", sprite: "данте3ф.png" },
+    { name: "dante", text: "*Даёт вам в руки мороженое. Его руки были настолько горячи (как и он сам, о чёрт, о боже чоооооооорт)*" },
+    { name: "dante", text: "Купил две порции. Одну тебе, одну мне" },
+    { name: "dante", text: "Только не говори никому, что я добрый — репутация дороже" },
+    { name: "system", text: "Концовка 5/7 — Дьяволы любят мороженое", ending: 5 }
+  ];
+
+  const georginaDialogue = [
+    { name: "georgina", text: "Ой, кто такой хорошенький ко мне пришёл?", sprite: "георгинаф.png", spriteAppear: true },
+    { name: "georgina", text: "Любишь цветы?" },
+    { name: "me", text: "Ну да, я для этого сюда и пришёл" },
+    { name: "georgina", text: "Какой ты шмышлённый)" },
+    { name: "georgina", text: "Хочешь поближе посмотреть мои георгины?", sprite: "георгина2ф.png" },
+    { name: "me", text: "Ну да, почему нет" },
+    { name: "me", text: "*Мы подходим ближе, и она хватает нас за руки и прижимает к себе*" },
+    { name: "georgina", text: "Вот так смотри..", sprite: "георгина3ф.png" },
+    { name: "me", text: "Паьмлащдвсд" },
+    { name: "me", text: "*Действительно вкусно пахнет георгинами, но вскоре нам начало не хватать воздуха, и мы умираем*" },
+    { name: "system", text: "", bg: "black", hideSprite: true },
+    { name: "system", text: "Концовка 6/7 — георгины", ending: 6 }
+  ];
+
+  // ==== ВЕТКА ПОЛОТЕНЧИКА ====
+  const towelDialogue = [
+    { name: "me", text: "*Мы подходим к коробке, из которой кто-то выглядывает*" },
+    { name: "me", text: "Ты чего тут сидишь?" },
+    { name: "towel", text: "Я тут живу..", sprite: "полотенцеф.png", spriteAppear: true },
+    { name: "me", text: "Понятно, а это что рядом с тобой?" },
+    { name: "towel", text: "Пару иголок, пакетиков и так первая необходимость" },
+    { name: "me", text: "Круто, поделишься?" },
+    { name: "towel", text: "Дай руку" },
+    { name: "me", text: "*Мы даём руку, и полотенце подаёт прямо в вену*" },
+    { name: "me", text: "Ай" },
+    { name: "towel", text: "Зачиллься.. дружок" },
+    { name: "me", text: "*Прошло несколько минут с того, как вы поймали кайф. Вы чувствуете полную эйфорию, всё становится таким красочным и радужным, никакие бабы не нужны*" },
+    { name: "me", text: "*Но всё же нам становится плохо, и вы решили обратиться к Полотенчику*" },
+    { name: "me", text: "Леее, брат, что со мной?" },
+    { name: "towel", text: "Я вообще не в теме", sprite: "полотенце2ф.png" },
+    { name: "towel", text: "*Закуриваем последние сигареты*" },
+    { name: "me", text: "*Тело слабеет, голова начинает кружиться, тело не слушается и немеет, в глазах становится темно*" },
+    { name: "system", text: "", bg: "black", hideSprite: true },
+    { name: "system", text: "Вы умираете от передозировки крокодила и сигарет" },
+    { name: "system", text: "Концовка 7/7 — А я первый кайф поймал", ending: 7 }
+  ];
+
+  const achievementsList = [
+    { id: 1, title: "1/7 — Секрет кумира", desc: "Подписать документ и уехать в тур с Олегом." },
+    { id: 2, title: "2/7 — Зато голова не болит", desc: "Попасть на приём к Виктору." },
+    { id: 3, title: "3/7 — Свинья или пташка?", desc: "Узнать секрет пирога Агнес." },
+    { id: 4, title: "4/7 — Знакомство", desc: "Познакомиться с Анастасиз и её собаками." },
+    { id: 5, title: "5/7 — Дьяволы любят мороженое", desc: "Подружиться с Данте." },
+    { id: 6, title: "6/7 — Георгины", desc: "Познакомиться с Георгиной в парке." },
+    { id: 7, title: "7/7 — А я первый кайф поймал", desc: "Попробовать угощение Полотенчика." }
+  ];
+
+  const sceneScreen = document.getElementById("scene-screen");
+  const mainBg = document.getElementById("main-bg");
+  const bgVyveska = document.getElementById("bg-vyveska");
+  const bgLsp11 = document.getElementById("bg-lsp11");
+  const bgVyveska3 = document.getElementById("bg-vyveska3");
+  const bgBlack = document.getElementById("bg-black");
+  const bgHospital = document.getElementById("bg-hospital");
+  const bgViktor4 = document.getElementById("bg-viktor4");
+  const bgViktor5 = document.getElementById("bg-viktor5");
+  const bgCafe = document.getElementById("bg-cafe");
+  const bgAgnes6 = document.getElementById("bg-agnes6");
+  const bgAgnes5 = document.getElementById("bg-agnes5");
+  const bgAgnes4 = document.getElementById("bg-agnes4");
+  const bgNastya5 = document.getElementById("bg-nastya5");
+  const bgNastya6 = document.getElementById("bg-nastya6");
+  const bgPark = document.getElementById("bg-park");
+  const characterSprite = document.getElementById("character-sprite");
+  const layerVyveska = document.getElementById("layer-vyveska");
+  const dialogBox = document.getElementById("dialogBox");
+  const dialogName = document.getElementById("dialogName");
+  const dialogText = document.getElementById("dialogText");
+  const fadeOverlay = document.getElementById("fadeOverlay");
+  const achToast = document.getElementById("achToast");
+  const globalOverlay = document.getElementById("global-overlay");
+
+  const hsLsp = document.getElementById("hs-lsp");
+  const hsCafe = document.getElementById("hs-cafe");
+  const hsHospital = document.getElementById("hs-hospital");
+  const hsPark = document.getElementById("hs-park");
+  const hsVyveska = document.getElementById("hs-vyveska");
+  const hsLsp11 = document.getElementById("hs-lsp11");
+
+  const hsCafeGirl = document.getElementById("hs-cafe-girl");
+  const hsCafeCashier = document.getElementById("hs-cafe-cashier");
+  const hsCafeMan = document.getElementById("hs-cafe-man");
+
+  const hsParkGirl = document.getElementById("hs-park-girl");
+  const hsParkTowel = document.getElementById("hs-park-towel");
+
+  const cafeLayers = [
+    { hs: hsCafeGirl, layer: document.getElementById("cafe-layer-girl") },
+    { hs: hsCafeCashier, layer: document.getElementById("cafe-layer-cashier") },
+    { hs: hsCafeMan, layer: document.getElementById("cafe-layer-man") }
+  ];
+
+  const parkLayers = [
+    { hs: hsParkGirl, layer: document.getElementById("park-layer-girl") },
+    { hs: hsParkTowel, layer: document.getElementById("park-layer-towel") }
+  ];
+
+  cafeLayers.forEach(function(item) {
+    item.hs.addEventListener("mouseenter", function() { item.layer.classList.add("active"); });
+    item.hs.addEventListener("mouseleave", function() { item.layer.classList.remove("active"); });
+  });
+
+  parkLayers.forEach(function(item) {
+    item.hs.addEventListener("mouseenter", function() { item.layer.classList.add("active"); });
+    item.hs.addEventListener("mouseleave", function() { item.layer.classList.remove("active"); });
+  });
+
+  const hoverMap = [
+    { hs: hsLsp, layer: document.getElementById("layer-lsp") },
+    { hs: hsCafe, layer: document.getElementById("layer-cafe") },
+    { hs: hsHospital, layer: document.getElementById("layer-hospital") },
+    { hs: hsPark, layer: document.getElementById("layer-park") }
+  ];
+
+  hoverMap.forEach(function(item) {
+    item.hs.addEventListener("mouseenter", function() { item.layer.classList.add("active"); });
+    item.hs.addEventListener("mouseleave", function() { item.layer.classList.remove("active"); });
+  });
+
+  hsVyveska.addEventListener("mouseenter", function() { layerVyveska.classList.add("active"); });
+  hsVyveska.addEventListener("mouseleave", function() { layerVyveska.classList.remove("active"); });
+
+  function getAchievements() {
+    return JSON.parse(localStorage.getItem("moya_sudba_achievements") || "[]");
+  }
+
+  function unlockAchievement(id) {
+    const achs = getAchievements();
+    if (!achs.includes(id)) {
+      achs.push(id);
+      localStorage.setItem("moya_sudba_achievements", JSON.stringify(achs));
+      achToast.classList.add("show");
+      setTimeout(function() {
+        achToast.classList.remove("show");
+      }, 3000);
+    }
+  }
+
+  function renderSlots() {
+    const grid = document.getElementById("slotsGrid");
+    grid.innerHTML = "";
+    for (let i = 1; i <= 6; i++) {
+      const saved = localStorage.getItem("moya_sudba_slot_" + i);
+      const div = document.createElement("div");
+      div.className = "slot";
+
+      const title = document.createElement("div");
+      title.textContent = "Слот " + i;
+      div.appendChild(title);
+
+      const sub = document.createElement("div");
+      sub.className = "slot-sub";
+
+      if (saved) {
+        const data = JSON.parse(saved);
+        sub.textContent = "Имя: " + (data.name || "—");
+
+        const del = document.createElement("div");
+        del.className = "slot-delete";
+        del.textContent = "×";
+        del.title = "Удалить слот";
+        del.onclick = function(e) {
+          e.stopPropagation();
+          if (confirm("Удалить слот " + i + "?")) {
+            localStorage.removeItem("moya_sudba_slot_" + i);
+            renderSlots();
+          }
+        };
+        div.appendChild(del);
+      } else {
+        sub.textContent = "Пусто";
+      }
+
+      div.appendChild(sub);
+
+      div.onclick = function() {
+        currentSlot = i;
+        if (saved) {
+          const data = JSON.parse(saved);
+          playerName = data.name || "Игрок";
+          enterScene();
+        } else {
+          askNameForSlot(i);
+        }
+      };
+      grid.appendChild(div);
+    }
+  }
+
+  function askNameForSlot(slot) {
+    const name = prompt("Введите имя вашего персонажа:");
+    if (!name || !name.trim()) return;
+    playerName = name.trim();
+    localStorage.setItem("moya_sudba_slot_" + slot, JSON.stringify({ name: playerName, date: Date.now() }));
+    renderSlots();
+    enterScene();
+  }
+
+  function enterScene() {
+    showScreen("scene-screen");
+    resetToWorld();
+  }
+
+  function resetToWorld() {
+    currentStage = "world";
+    dialogOpen = false;
+    dialogIndex = 0;
+    storyStep = "world";
+    dialogBox.classList.remove("visible");
+    characterSprite.classList.remove("visible");
+    characterSprite.style.display = "none";
+
+    mainBg.style.display = "block";
+    bgVyveska.style.display = "none";
+    bgLsp11.style.display = "none";
+    bgVyveska3.style.display = "none";
+    bgBlack.style.display = "none";
+    bgHospital.style.display = "none";
+    bgViktor4.style.display = "none";
+    bgViktor5.style.display = "none";
+    bgCafe.style.display = "none";
+    bgAgnes6.style.display = "none";
+    bgAgnes5.style.display = "none";
+    bgAgnes4.style.display = "none";
+    bgNastya5.style.display = "none";
+    bgNastya6.style.display = "none";
+    bgPark.style.display = "none";
+
+    hsLsp.style.display = "block";
+    hsCafe.style.display = "block";
+    hsHospital.style.display = "block";
+    hsPark.style.display = "block";
+    hsVyveska.style.display = "none";
+    hsLsp11.style.display = "none";
+    hsCafeGirl.style.display = "none";
+    hsCafeCashier.style.display = "none";
+    hsCafeMan.style.display = "none";
+    hsParkGirl.style.display = "none";
+    hsParkTowel.style.display = "none";
+
+    hoverMap.forEach(i => i.layer.classList.remove("active"));
+    layerVyveska.classList.remove("active");
+    cafeLayers.forEach(i => i.layer.classList.remove("active"));
+    parkLayers.forEach(i => i.layer.classList.remove("active"));
+  }
+
+  hsLsp.addEventListener("click", function(e) {
+    e.stopPropagation();
+    if (currentStage !== "world" || dialogOpen) return;
+
+    dialogOpen = true;
+    dialogName.textContent = playerName;
+    dialogName.style.display = "block";
+    dialogText.textContent = "Ого! это концерт ЛСП, так ещё и... бесплатно! Вот это мне фортануло";
+    dialogBox.classList.add("visible");
+  });
+
+  hsHospital.addEventListener("click", function(e) {
+    e.stopPropagation();
+    if (currentStage !== "world" || dialogOpen) return;
+
+    dialogOpen = true;
+    dialogName.textContent = playerName;
+    dialogName.style.display = "block";
+    dialogText.textContent = "Пойду-ка я в больницу, а то голова жестко бурит уже которую неделю";
+    dialogBox.classList.add("visible");
+    storyStep = "hospital_start";
+  });
+
+  hsCafe.addEventListener("click", function(e) {
+    e.stopPropagation();
+    if (currentStage !== "world" || dialogOpen) return;
+
+    dialogOpen = true;
+    dialogName.textContent = playerName;
+    dialogName.style.display = "block";
+    dialogText.textContent = "О, кафе, хочу что-нибудь вкусненькое";
+    dialogBox.classList.add("visible");
+    storyStep = "cafe_start";
+  });
+
+  hsPark.addEventListener("click", function(e) {
+    e.stopPropagation();
+    if (currentStage !== "world" || dialogOpen) return;
+
+    dialogOpen = true;
+    dialogName.textContent = playerName;
+    dialogName.style.display = "block";
+    dialogText.textContent = "О, пойду в парк, там как раз расцвели красивые цветы георгины";
+    dialogBox.classList.add("visible");
+    storyStep = "park_start";
+  });
+
+  hsCafeCashier.addEventListener("click", function(e) {
+    e.stopPropagation();
+    if (currentStage !== "cafe" || dialogOpen) return;
+    startAgnesStory();
+  });
+
+  hsCafeGirl.addEventListener("click", function(e) {
+    e.stopPropagation();
+    if (currentStage !== "cafe" || dialogOpen) return;
+    startNastyaStory();
+  });
+
+  hsCafeMan.addEventListener("click", function(e) {
+    e.stopPropagation();
+    if (currentStage !== "cafe" || dialogOpen) return;
+    startDanteStory();
+  });
+
+  hsParkGirl.addEventListener("click", function(e) {
+    e.stopPropagation();
+    if (currentStage !== "park" || dialogOpen) return;
+    startGeorginaStory();
+  });
+
+  // Клик по полотенцу -> ветка Полотенчика
+  hsParkTowel.addEventListener("click", function(e) {
+    e.stopPropagation();
+    if (currentStage !== "park" || dialogOpen) return;
+    startTowelStory();
+  });
+
+  function startAgnesStory() {
+    dialogIndex = 0;
+    currentStage = "agnes";
+    dialogOpen = true;
+    showAgnesLine();
+  }
+
+  function startNastyaStory() {
+    dialogIndex = 0;
+    currentStage = "nastya";
+    dialogOpen = true;
+
+    hsCafeGirl.style.display = "none";
+    hsCafeCashier.style.display = "none";
+    hsCafeMan.style.display = "none";
+
+    showNastyaLine();
+  }
+
+  function startDanteStory() {
+    dialogIndex = 0;
+    currentStage = "dante";
+    dialogOpen = true;
+
+    hsCafeGirl.style.display = "none";
+    hsCafeCashier.style.display = "none";
+    hsCafeMan.style.display = "none";
+
+    showDanteLine();
+  }
+
+  function startGeorginaStory() {
+    dialogIndex = 0;
+    currentStage = "georgina";
+    dialogOpen = true;
+
+    hsParkGirl.style.display = "none";
+    hsParkTowel.style.display = "none";
+
+    showGeorginaLine();
+  }
+
+  function startTowelStory() {
+    dialogIndex = 0;
+    currentStage = "towel";
+    dialogOpen = true;
+
+    // Блокируем остальных персонажей парка
+    hsParkGirl.style.display = "none";
+    hsParkTowel.style.display = "none";
+
+    showTowelLine();
+  }
+
+  sceneScreen.addEventListener("click", function() {
+    if (currentStage === "world") {
+      if (dialogOpen) {
+        dialogOpen = false;
+        dialogBox.classList.remove("visible");
+
+        if (storyStep === "hospital_start") {
+          storyStep = "hospital";
+          transitionTo("hospital");
+        } else if (storyStep === "cafe_start") {
+          storyStep = "cafe";
+          transitionTo("cafe");
+        } else if (storyStep === "park_start") {
+          storyStep = "park";
+          transitionTo("park");
+        } else {
+          transitionTo("vyveska");
+        }
+      }
+      return;
+    }
+
+    if (currentStage === "vyveska") return;
+
+    if (currentStage === "lsp11") {
+      dialogOpen = true;
+      if (dialogIndex < lsp11Lines.length) {
+        dialogName.textContent = playerName;
+        dialogName.style.display = "block";
+        dialogText.textContent = lsp11Lines[dialogIndex];
+        dialogBox.classList.add("visible");
+        dialogIndex++;
+
+        if (dialogIndex === lsp11Lines.length) {
+          storyStep = "lsp11_to_vyveska3";
+        }
+      } else if (storyStep === "lsp11_to_vyveska3") {
+        dialogBox.classList.remove("visible");
+        storyStep = "vyveska3";
+        transitionTo("vyveska3");
+      }
+      return;
+    }
+
+    if (currentStage === "vyveska3") {
+      if (storyStep === "vyveska3") {
+        storyStep = "oleg_appear";
+        characterSprite.src = "лсп1ф.png";
+        characterSprite.style.display = "block";
+        setTimeout(function() {
+          characterSprite.classList.add("visible");
+        }, 50);
+        return;
+      }
+
+      if (storyStep === "oleg_appear") {
+        storyStep = "oleg_dialogue";
+        dialogIndex = 0;
+        showOlegLine();
+        return;
+      }
+
+      if (storyStep === "oleg_dialogue") {
+        dialogIndex++;
+        if (dialogIndex < olegDialogue.length) {
+          showOlegLine();
+        }
+        return;
+      }
+
+      if (storyStep === "ending") {
+        showScreen("menu-screen");
+        return;
+      }
+    }
+
+    if (currentStage === "hospital") {
+      dialogIndex++;
+      if (dialogIndex < hospitalDialogue.length) {
+        showHospitalLine();
+      }
+      return;
+    }
+
+    if (currentStage === "hospital_ending") {
+      showScreen("menu-screen");
+      return;
+    }
+
+    if (currentStage === "agnes") {
+      dialogIndex++;
+      if (dialogIndex < agnesDialogue.length) {
+        showAgnesLine();
+      }
+      return;
+    }
+
+    if (currentStage === "agnes_ending") {
+      showScreen("menu-screen");
+      return;
+    }
+
+    if (currentStage === "nastya") {
+      dialogIndex++;
+      if (dialogIndex < nastyaDialogue.length) {
+        showNastyaLine();
+      }
+      return;
+    }
+
+    if (currentStage === "nastya_ending") {
+      showScreen("menu-screen");
+      return;
+    }
+
+    if (currentStage === "dante") {
+      dialogIndex++;
+      if (dialogIndex < danteDialogue.length) {
+        showDanteLine();
+      }
+      return;
+    }
+
+    if (currentStage === "dante_ending") {
+      showScreen("menu-screen");
+      return;
+    }
+
+    if (currentStage === "georgina") {
+      dialogIndex++;
+      if (dialogIndex < georginaDialogue.length) {
+        showGeorginaLine();
+      }
+      return;
+    }
+
+    if (currentStage === "georgina_ending") {
+      showScreen("menu-screen");
+      return;
+    }
+
+    if (currentStage === "towel") {
+      dialogIndex++;
+      if (dialogIndex < towelDialogue.length) {
+        showTowelLine();
+      }
+      return;
+    }
+
+    if (currentStage === "towel_ending") {
+      showScreen("menu-screen");
+      return;
+    }
+  });
+
+  function showOlegLine() {
+    const line = olegDialogue[dialogIndex];
+    if (line.sprite) characterSprite.src = line.sprite;
+
+    if (line.blackScreen) {
+      mainBg.style.display = "none";
+      bgVyveska.style.display = "none";
+      bgLsp11.style.display = "none";
+      bgVyveska3.style.display = "none";
+      bgBlack.style.display = "block";
+      characterSprite.classList.remove("visible");
+      setTimeout(function() { characterSprite.style.display = "none"; }, 400);
+    }
+
+    if (line.ending) {
+      unlockAchievement(line.ending);
+      storyStep = "ending";
+    }
+
+    if (line.name === "system") {
+      dialogName.style.display = "none";
+    } else if (line.name === "oleg") {
+      dialogName.textContent = "Олег ЛСП";
+      dialogName.style.display = "block";
+    } else {
+      dialogName.textContent = playerName;
+      dialogName.style.display = "block";
+    }
+
+    dialogText.textContent = line.text.replace("{name}", playerName);
+    dialogBox.classList.add("visible");
+  }
+
+  function showHospitalLine() {
+    const line = hospitalDialogue[dialogIndex];
+
+    if (line.spriteAppear) {
+      characterSprite.src = line.sprite;
+      characterSprite.style.display = "block";
+      setTimeout(function() { characterSprite.classList.add("visible"); }, 50);
+    } else if (line.sprite) {
+      characterSprite.src = line.sprite;
+    }
+
+    if (line.transition === "viktor4") {
+      characterSprite.classList.remove("visible");
+      setTimeout(function() { characterSprite.style.display = "none"; }, 400);
+      mainBg.style.display = "none";
+      bgHospital.style.display = "none";
+      bgViktor4.style.display = "block";
+    }
+
+    if (line.transition === "viktor5") {
+      characterSprite.classList.remove("visible");
+      setTimeout(function() { characterSprite.style.display = "none"; }, 400);
+      mainBg.style.display = "none";
+      bgHospital.style.display = "none";
+      bgViktor4.style.display = "none";
+      bgViktor5.style.display = "block";
+    }
+
+    if (line.ending) {
+      unlockAchievement(line.ending);
+      currentStage = "hospital_ending";
+    }
+
+    if (line.name === "system") {
+      dialogName.style.display = "none";
+    } else if (line.name === "viktor") {
+      dialogName.textContent = "Виктор";
+      dialogName.style.display = "block";
+    } else {
+      dialogName.textContent = playerName;
+      dialogName.style.display = "block";
+    }
+
+    dialogText.textContent = line.text;
+    dialogBox.classList.add("visible");
+  }
+
+  function showAgnesLine() {
+    const line = agnesDialogue[dialogIndex];
+
+    if (line.bg === "agnes6") {
+      bgCafe.style.display = "none";
+      bgAgnes6.style.display = "block";
+      bgAgnes5.style.display = "none";
+      bgAgnes4.style.display = "none";
+    } else if (line.bg === "agnes5") {
+      bgCafe.style.display = "none";
+      bgAgnes6.style.display = "none";
+      bgAgnes5.style.display = "block";
+      bgAgnes4.style.display = "none";
+    } else if (line.bg === "agnes4") {
+      bgCafe.style.display = "none";
+      bgAgnes6.style.display = "none";
+      bgAgnes5.style.display = "none";
+      bgAgnes4.style.display = "block";
+    }
+
+    if (line.hideSprite) {
+      characterSprite.classList.remove("visible");
+      setTimeout(function() { characterSprite.style.display = "none"; }, 400);
+    }
+
+    if (line.showSprite) {
+      characterSprite.style.display = "block";
+      setTimeout(function() { characterSprite.classList.add("visible"); }, 50);
+    }
+
+    if (line.spriteAppear) {
+      characterSprite.src = line.sprite;
+      characterSprite.style.display = "block";
+      setTimeout(function() { characterSprite.classList.add("visible"); }, 50);
+    } else if (line.sprite) {
+      characterSprite.src = line.sprite;
+    }
+
+    if (line.ending) {
+      unlockAchievement(line.ending);
+      currentStage = "agnes_ending";
+    }
+
+    if (line.text) {
+      if (line.name === "system") {
+        dialogName.style.display = "none";
+      } else if (line.name === "agnes") {
+        dialogName.textContent = "Агнес";
+        dialogName.style.display = "block";
+      } else {
+        dialogName.textContent = playerName;
+        dialogName.style.display = "block";
+      }
+      dialogText.textContent = line.text;
+      dialogBox.classList.add("visible");
+    } else {
+      dialogBox.classList.remove("visible");
+    }
+  }
+
+  function showNastyaLine() {
+    const line = nastyaDialogue[dialogIndex];
+
+    if (line.bg === "nastya5") {
+      bgCafe.style.display = "none";
+      bgNastya5.style.display = "block";
+      bgNastya6.style.display = "none";
+    } else if (line.bg === "nastya6") {
+      bgNastya5.style.display = "none";
+      bgNastya6.style.display = "block";
+    }
+
+    if (line.hideSprite) {
+      characterSprite.classList.remove("visible");
+      setTimeout(function() { characterSprite.style.display = "none"; }, 400);
+    }
+
+    if (line.spriteAppear) {
+      characterSprite.src = line.sprite;
+      characterSprite.style.display = "block";
+      setTimeout(function() { characterSprite.classList.add("visible"); }, 50);
+    } else if (line.sprite) {
+      characterSprite.src = line.sprite;
+    }
+
+    if (line.ending) {
+      unlockAchievement(line.ending);
+      currentStage = "nastya_ending";
+    }
+
+    if (line.text) {
+      if (line.name === "system") {
+        dialogName.style.display = "none";
+      } else if (line.name === "nastya") {
+        dialogName.textContent = "Анастасиз";
+        dialogName.style.display = "block";
+      } else {
+        dialogName.textContent = playerName;
+        dialogName.style.display = "block";
+      }
+      dialogText.textContent = line.text;
+      dialogBox.classList.add("visible");
+    } else {
+      dialogBox.classList.remove("visible");
+    }
+  }
+
+  function showDanteLine() {
+    const line = danteDialogue[dialogIndex];
+
+    if (line.spriteAppear) {
+      characterSprite.src = line.sprite;
+      characterSprite.style.display = "block";
+      setTimeout(function() { characterSprite.classList.add("visible"); }, 50);
+    } else if (line.sprite) {
+      characterSprite.src = line.sprite;
+    }
+
+    if (line.ending) {
+      unlockAchievement(line.ending);
+      currentStage = "dante_ending";
+    }
+
+    if (line.text) {
+      if (line.name === "system") {
+        dialogName.style.display = "none";
+      } else if (line.name === "dante") {
+        dialogName.textContent = "Данте";
+        dialogName.style.display = "block";
+      } else {
+        dialogName.textContent = playerName;
+        dialogName.style.display = "block";
+      }
+      dialogText.textContent = line.text;
+      dialogBox.classList.add("visible");
+    } else {
+      dialogBox.classList.remove("visible");
+    }
+  }
+
+  function showGeorginaLine() {
+    const line = georginaDialogue[dialogIndex];
+
+    if (line.bg === "black") {
+      bgPark.style.display = "none";
+      bgBlack.style.display = "block";
+    }
+
+    if (line.hideSprite) {
+      characterSprite.classList.remove("visible");
+      setTimeout(function() { characterSprite.style.display = "none"; }, 400);
+    }
+
+    if (line.spriteAppear) {
+      characterSprite.src = line.sprite;
+      characterSprite.style.display = "block";
+      setTimeout(function() { characterSprite.classList.add("visible"); }, 50);
+    } else if (line.sprite) {
+      characterSprite.src = line.sprite;
+    }
+
+    if (line.ending) {
+      unlockAchievement(line.ending);
+      currentStage = "georgina_ending";
+    }
+
+    if (line.text) {
+      if (line.name === "system") {
+        dialogName.style.display = "none";
+      } else if (line.name === "georgina") {
+        dialogName.textContent = "Георгина";
+        dialogName.style.display = "block";
+      } else {
+        dialogName.textContent = playerName;
+        dialogName.style.display = "block";
+      }
+      dialogText.textContent = line.text;
+      dialogBox.classList.add("visible");
+    } else {
+      dialogBox.classList.remove("visible");
+    }
+  }
+
+  function showTowelLine() {
+    const line = towelDialogue[dialogIndex];
+
+    if (line.bg === "black") {
+      bgPark.style.display = "none";
+      bgBlack.style.display = "block";
+    }
+
+    if (line.hideSprite) {
+      characterSprite.classList.remove("visible");
+      setTimeout(function() { characterSprite.style.display = "none"; }, 400);
+    }
+
+    if (line.spriteAppear) {
+      characterSprite.src = line.sprite;
+      characterSprite.style.display = "block";
+      setTimeout(function() { characterSprite.classList.add("visible"); }, 50);
+    } else if (line.sprite) {
+      characterSprite.src = line.sprite;
+    }
+
+    if (line.ending) {
+      unlockAchievement(line.ending);
+      currentStage = "towel_ending";
+    }
+
+    if (line.text) {
+      if (line.name === "system") {
+        dialogName.style.display = "none";
+      } else if (line.name === "towel") {
+        dialogName.textContent = "Полотенчико";
+        dialogName.style.display = "block";
+      } else {
+        dialogName.textContent = playerName;
+        dialogName.style.display = "block";
+      }
+      dialogText.textContent = line.text;
+      dialogBox.classList.add("visible");
+    } else {
+      dialogBox.classList.remove("visible");
+    }
+  }
+
+  hsVyveska.addEventListener("click", function(e) {
+    e.stopPropagation();
+    if (currentStage !== "vyveska") return;
+    transitionTo("lsp11");
+  });
+
+  function transitionTo(stage) {
+    fadeOverlay.classList.add("show");
+    setTimeout(function() {
+      if (stage === "vyveska") {
+        currentStage = "vyveska";
+        mainBg.style.display = "none";
+        bgVyveska.style.display = "block";
+
+        hsLsp.style.display = "none";
+        hsCafe.style.display = "none";
+        hsHospital.style.display = "none";
+        hsPark.style.display = "none";
+        hsVyveska.style.display = "block";
+        hsLsp11.style.display = "none";
+      } else if (stage === "lsp11") {
+        currentStage = "lsp11";
+        mainBg.style.display = "none";
+        bgVyveska.style.display = "none";
+        bgLsp11.style.display = "block";
+
+        hsLsp.style.display = "none";
+        hsCafe.style.display = "none";
+        hsHospital.style.display = "none";
+        hsPark.style.display = "none";
+        hsVyveska.style.display = "none";
+        hsLsp11.style.display = "block";
+
+        dialogIndex = 0;
+        dialogOpen = false;
+        dialogBox.classList.remove("visible");
+      } else if (stage === "vyveska3") {
+        currentStage = "vyveska3";
+        mainBg.style.display = "none";
+        bgVyveska.style.display = "none";
+        bgLsp11.style.display = "none";
+        bgVyveska3.style.display = "block";
+        storyStep = "vyveska3";
+      } else if (stage === "hospital") {
+        currentStage = "hospital";
+        mainBg.style.display = "none";
+        bgHospital.style.display = "block";
+        bgViktor4.style.display = "none";
+        bgViktor5.style.display = "none";
+
+        hsLsp.style.display = "none";
+        hsCafe.style.display = "none";
+        hsHospital.style.display = "none";
+        hsPark.style.display = "none";
+        hsVyveska.style.display = "none";
+        hsLsp11.style.display = "none";
+
+        dialogIndex = 0;
+        showHospitalLine();
+      } else if (stage === "cafe") {
+        currentStage = "cafe";
+        mainBg.style.display = "none";
+        bgCafe.style.display = "block";
+
+        hsLsp.style.display = "none";
+        hsCafe.style.display = "none";
+        hsHospital.style.display = "none";
+        hsPark.style.display = "none";
+        hsVyveska.style.display = "none";
+        hsLsp11.style.display = "none";
+
+        hsCafeGirl.style.display = "block";
+        hsCafeCashier.style.display = "block";
+        hsCafeMan.style.display = "block";
+      } else if (stage === "park") {
+        currentStage = "park";
+        mainBg.style.display = "none";
+        bgPark.style.display = "block";
+
+        hsLsp.style.display = "none";
+        hsCafe.style.display = "none";
+        hsHospital.style.display = "none";
+        hsPark.style.display = "none";
+        hsVyveska.style.display = "none";
+        hsLsp11.style.display = "none";
+
+        hsParkGirl.style.display = "block";
+        hsParkTowel.style.display = "block";
+      }
+
+      fadeOverlay.classList.remove("show");
+    }, 400);
+  }
+
+  function saveCurrentSlot() {
+    if (!currentSlot) return;
+    localStorage.setItem("moya_sudba_slot_" + currentSlot, JSON.stringify({ name: playerName || "Игрок", date: Date.now() }));
+    alert("Сохранено в слот " + currentSlot);
+  }
+
+  function showScreen(id) {
+    document.querySelectorAll(".screen").forEach(function(s) { s.classList.remove("active"); });
+    document.getElementById(id).classList.add("active");
+    if (id === "slots-screen") renderSlots();
+  }
+
+  function openAchievements() {
+    const achs = getAchievements();
+    let html = "<h2>Достижения</h2><div class=\"achievement-grid\">";
+    achievementsList.forEach(function(a) {
+      const unlocked = achs.includes(a.id);
+      html += "<div class=\"achievement " + (unlocked ? "unlocked" : "") + "\">";
+      html += "<div class=\"ach-title\">" + (unlocked ? a.title : a.id + "/7 — ???") + "</div>";
+      html += "<div class=\"ach-desc\">" + (unlocked ? a.desc : "Не открыто.") + "</div>";
+      html += "</div>";
+    });
+    html += "</div><button class=\"back-btn\" onclick=\"closeGlobalOverlay()\">Закрыть</button>";
+    globalOverlay.innerHTML = html;
+    globalOverlay.classList.add("visible");
+  }
+
+  function openSettings() {
+    globalOverlay.innerHTML =
+      "<h2 style=\"color:#00ffff;\">Настройки</h2>" +
+      "<div class=\"settings-panel\">" +
+      "<label>Громкость музыки: <input type=\"range\" min=\"0\" max=\"100\" value=\"50\"></label>" +
+      "<label>Скорость текста: <input type=\"range\" min=\"1\" max=\"10\" value=\"5\"></label>" +
+      "</div>" +
+      "<button class=\"back-btn\" onclick=\"closeGlobalOverlay()\">Закрыть</button>";
+    globalOverlay.classList.add("visible");
+  }
+
+  function closeGlobalOverlay() {
+    globalOverlay.classList.remove("visible");
+  }
+</script>
+
+</body>
+</html> 
