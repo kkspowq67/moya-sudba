@@ -141,7 +141,7 @@
 
   .slot:hover { background: rgba(0, 255, 255, 0.25); border-color: #00ffff; }
 
-  .slot .slot-sub { font-size: 13px; color: #ccc; margin-top: 8px; }
+  .slot .slot-sub { font-size: 13px; color: #ccc; margin-top: 8px; line-height: 1.3; }
 
   .slot-delete {
     position: absolute;
@@ -630,7 +630,6 @@
     { name: "system", text: "Концовка 6/7 — георгины", ending: 6 }
   ];
 
-  // ==== ВЕТКА ПОЛОТЕНЧИКА ====
   const towelDialogue = [
     { name: "me", text: "*Мы подходим к коробке, из которой кто-то выглядывает*" },
     { name: "me", text: "Ты чего тут сидишь?" },
@@ -771,7 +770,13 @@
 
       if (saved) {
         const data = JSON.parse(saved);
-        sub.textContent = "Имя: " + (data.name || "—");
+        let locName = "Город";
+        if (data.stage === "vyveska" || data.stage === "lsp11" || data.stage === "vyveska3" || data.stage === "oleg") locName = "Концерт ЛСП";
+        else if (data.stage === "hospital" || data.stage === "hospital_ending") locName = "Больница";
+        else if (data.stage === "cafe" || data.stage === "agnes" || data.stage === "agnes_ending" || data.stage === "nastya" || data.stage === "nastya_ending" || data.stage === "dante" || data.stage === "dante_ending") locName = "Кафе";
+        else if (data.stage === "park" || data.stage === "georgina" || data.stage === "georgina_ending" || data.stage === "towel" || data.stage === "towel_ending") locName = "Парк";
+
+        sub.innerHTML = "Имя: " + (data.name || "—") + "<br>Локация: " + locName;
 
         const del = document.createElement("div");
         del.className = "slot-delete";
@@ -794,9 +799,7 @@
       div.onclick = function() {
         currentSlot = i;
         if (saved) {
-          const data = JSON.parse(saved);
-          playerName = data.name || "Игрок";
-          enterScene();
+          loadFromSlot(JSON.parse(saved));
         } else {
           askNameForSlot(i);
         }
@@ -809,26 +812,129 @@
     const name = prompt("Введите имя вашего персонажа:");
     if (!name || !name.trim()) return;
     playerName = name.trim();
-    localStorage.setItem("moya_sudba_slot_" + slot, JSON.stringify({ name: playerName, date: Date.now() }));
-    renderSlots();
+    saveStateToSlot(slot);
     enterScene();
   }
 
-  function enterScene() {
-    showScreen("scene-screen");
-    resetToWorld();
+  function saveStateToSlot(slot) {
+    const data = {
+      name: playerName,
+      stage: currentStage,
+      storyStep: storyStep,
+      dialogIndex: dialogIndex,
+      dialogOpen: dialogOpen,
+      date: Date.now()
+    };
+    localStorage.setItem("moya_sudba_slot_" + slot, JSON.stringify(data));
   }
 
-  function resetToWorld() {
-    currentStage = "world";
-    dialogOpen = false;
-    dialogIndex = 0;
-    storyStep = "world";
+  function loadFromSlot(data) {
+    playerName = data.name || "Игрок";
+    currentStage = data.stage || "world";
+    storyStep = data.storyStep || "world";
+    dialogIndex = data.dialogIndex || 0;
+    dialogOpen = data.dialogOpen || false;
+    showScreen("scene-screen");
+    restoreSceneFromState();
+  }
+
+  function restoreSceneFromState() {
+    resetVisualsOnly();
+
+    if (currentStage === "world" || currentStage === "hospital_start" || currentStage === "cafe_start" || currentStage === "park_start") {
+      currentStage = "world";
+      mainBg.style.display = "block";
+      hsLsp.style.display = "block";
+      hsCafe.style.display = "block";
+      hsHospital.style.display = "block";
+      hsPark.style.display = "block";
+    } else if (currentStage === "vyveska") {
+      mainBg.style.display = "none";
+      bgVyveska.style.display = "block";
+      hsVyveska.style.display = "block";
+    } else if (currentStage === "lsp11") {
+      mainBg.style.display = "none";
+      bgLsp11.style.display = "block";
+      hsLsp11.style.display = "block";
+      if (dialogIndex > 0 && dialogIndex <= lsp11Lines.length) {
+        dialogOpen = true;
+        dialogName.textContent = playerName;
+        dialogName.style.display = "block";
+        dialogText.textContent = lsp11Lines[dialogIndex - 1];
+        dialogBox.classList.add("visible");
+      }
+    } else if (currentStage === "vyveska3") {
+      mainBg.style.display = "none";
+      bgVyveska3.style.display = "block";
+      if (dialogIndex > 0 && dialogIndex < olegDialogue.length) {
+        dialogOpen = true;
+        characterSprite.src = "лсп1ф.png";
+        characterSprite.style.display = "block";
+        characterSprite.classList.add("visible");
+        showOlegLine();
+      }
+    } else if (currentStage === "hospital") {
+      mainBg.style.display = "none";
+      bgHospital.style.display = "block";
+      if (dialogIndex > 0 && dialogIndex < hospitalDialogue.length) {
+        dialogOpen = true;
+        showHospitalLine();
+      }
+    } else if (currentStage === "cafe") {
+      mainBg.style.display = "none";
+      bgCafe.style.display = "block";
+      hsCafeGirl.style.display = "block";
+      hsCafeCashier.style.display = "block";
+      hsCafeMan.style.display = "block";
+    } else if (currentStage === "agnes") {
+      mainBg.style.display = "none";
+      bgCafe.style.display = "block";
+      if (dialogIndex > 0 && dialogIndex < agnesDialogue.length) {
+        dialogOpen = true;
+        showAgnesLine();
+      }
+    } else if (currentStage === "nastya") {
+      mainBg.style.display = "none";
+      bgCafe.style.display = "block";
+      if (dialogIndex > 0 && dialogIndex < nastyaDialogue.length) {
+        dialogOpen = true;
+        showNastyaLine();
+      }
+    } else if (currentStage === "dante") {
+      mainBg.style.display = "none";
+      bgCafe.style.display = "block";
+      if (dialogIndex > 0 && dialogIndex < danteDialogue.length) {
+        dialogOpen = true;
+        showDanteLine();
+      }
+    } else if (currentStage === "park") {
+      mainBg.style.display = "none";
+      bgPark.style.display = "block";
+      hsParkGirl.style.display = "block";
+      hsParkTowel.style.display = "block";
+    } else if (currentStage === "georgina") {
+      mainBg.style.display = "none";
+      bgPark.style.display = "block";
+      if (dialogIndex > 0 && dialogIndex < georginaDialogue.length) {
+        dialogOpen = true;
+        showGeorginaLine();
+      }
+    } else if (currentStage === "towel") {
+      mainBg.style.display = "none";
+      bgPark.style.display = "block";
+      if (dialogIndex > 0 && dialogIndex < towelDialogue.length) {
+        dialogOpen = true;
+        showTowelLine();
+      }
+    }
+  }
+
+  function resetVisualsOnly() {
     dialogBox.classList.remove("visible");
     characterSprite.classList.remove("visible");
     characterSprite.style.display = "none";
 
-    mainBg.style.display = "block";
+    mainBg.style.display = "none";
     bgVyveska.style.display = "none";
     bgLsp11.style.display = "none";
     bgVyveska3.style.display = "none";
@@ -844,10 +950,10 @@
     bgNastya6.style.display = "none";
     bgPark.style.display = "none";
 
-    hsLsp.style.display = "block";
-    hsCafe.style.display = "block";
-    hsHospital.style.display = "block";
-    hsPark.style.display = "block";
+    hsLsp.style.display = "none";
+    hsCafe.style.display = "none";
+    hsHospital.style.display = "none";
+    hsPark.style.display = "none";
     hsVyveska.style.display = "none";
     hsLsp11.style.display = "none";
     hsCafeGirl.style.display = "none";
@@ -860,6 +966,25 @@
     layerVyveska.classList.remove("active");
     cafeLayers.forEach(i => i.layer.classList.remove("active"));
     parkLayers.forEach(i => i.layer.classList.remove("active"));
+  }
+
+  function enterScene() {
+    showScreen("scene-screen");
+    resetToWorld();
+  }
+
+  function resetToWorld() {
+    currentStage = "world";
+    dialogOpen = false;
+    dialogIndex = 0;
+    storyStep = "world";
+    resetVisualsOnly();
+
+    mainBg.style.display = "block";
+    hsLsp.style.display = "block";
+    hsCafe.style.display = "block";
+    hsHospital.style.display = "block";
+    hsPark.style.display = "block";
   }
 
   hsLsp.addEventListener("click", function(e) {
@@ -933,7 +1058,6 @@
     startGeorginaStory();
   });
 
-  // Клик по полотенцу -> ветка Полотенчика
   hsParkTowel.addEventListener("click", function(e) {
     e.stopPropagation();
     if (currentStage !== "park" || dialogOpen) return;
@@ -987,7 +1111,6 @@
     currentStage = "towel";
     dialogOpen = true;
 
-    // Блокируем остальных персонажей парка
     hsParkGirl.style.display = "none";
     hsParkTowel.style.display = "none";
 
@@ -1550,8 +1673,11 @@
   }
 
   function saveCurrentSlot() {
-    if (!currentSlot) return;
-    localStorage.setItem("moya_sudba_slot_" + currentSlot, JSON.stringify({ name: playerName || "Игрок", date: Date.now() }));
+    if (!currentSlot) {
+      alert("Выберите слот для сохранения!");
+      return;
+    }
+    saveStateToSlot(currentSlot);
     alert("Сохранено в слот " + currentSlot);
   }
 
